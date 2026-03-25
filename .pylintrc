@@ -1,0 +1,112 @@
+
+[MASTER]
+# Ignorar diretórios e arquivos específicos
+ignore=venv,migrations,.venv,__pycache__,.pytest_cache,.mypy_cache,htmlcov
+ignore-patterns=test_.*\.py,.*_test\.py
+ignore-paths=^.*\.venv/.*$,^.*/venv/.*$,^.*/htmlcov/.*$
+
+[MESSAGES CONTROL]
+# Desabilitar mensagens específicas para FastAPI e este projeto
+disable=
+    # Documentação (já temos docstrings onde necessário)
+    C0114,  # missing-module-docstring
+    C0115,  # missing-class-docstring  
+    C0116,  # missing-function-docstring
+    
+    # Imports e organização
+    R0903,  # too-few-public-methods (comum em Pydantic models)
+    C0103,  # invalid-name (para variáveis como 'id', 'app')
+    
+    # FastAPI specific
+    W0613,  # unused-argument (comum em dependency injection do FastAPI)
+    R0913,  # too-many-arguments (comum em funções de API)
+    R0914,  # too-many-locals (comum em processamento de dados)
+    
+    # Logging
+    W1203,  # logging-fstring-interpolation (permitir f-strings em logs)
+    
+    # Type hints
+    R1705,  # no-else-return (às vezes é mais claro com else)
+    R1710,  # inconsistent-return-statements
+    
+    # Exceções amplas (necessárias para robustez da API)
+    W0703,  # broad-except
+
+# Habilitar mensagens importantes
+enable=
+    W0611,  # unused-import
+    W0612,  # unused-variable
+    E1101,  # no-member
+    E1111,  # assignment-from-no-return
+
+[FORMAT]
+# Formatação de código
+max-line-length=120
+indent-string='    '
+expected-line-ending-format=LF
+
+[DESIGN]
+# Limites para complexidade
+max-args=8
+max-locals=20
+max-returns=8
+max-branches=15
+max-statements=60
+max-parents=7
+max-attributes=12
+min-public-methods=1
+max-public-methods=25
+
+[BASIC]
+# Convenções de nomenclatura
+good-names=i,j,k,ex,Run,_,id,db,app,e,f,fp
+
+# Padrões de nomenclatura
+class-naming-style=PascalCase
+function-naming-style=snake_case
+method-naming-style=snake_case
+attr-naming-style=snake_case
+argument-naming-style=snake_case
+variable-naming-style=snake_case
+module-naming-style=snake_case
+const-naming-style=UPPER_CASE
+
+# Permitir nomes específicos do projeto
+class-rgx=[A-Z][a-zA-Z0-9]+$
+function-rgx=[a-z_][a-z0-9_]{2,50}$
+method-rgx=[a-z_][a-z0-9_]{2,50}$
+attr-rgx=[a-z_][a-z0-9_]{2,50}$
+argument-rgx=[a-z_][a-z0-9_]{2,50}$
+variable-rgx=[a-z_][a-z0-9_]{2,50}$
+module-rgx=(([a-z_][a-z0-9_]*)|(__.*__))$
+const-rgx=(([A-Z_][A-Z0-9_]*)|(__.*__))$
+
+[SIMILARITIES]
+# Duplicação de código
+min-similarity-lines=6
+ignore-comments=yes
+ignore-docstrings=yes
+ignore-imports=yes
+
+[TYPECHECK]
+# Membros gerados dinamicamente (comum em FastAPI, Pydantic)
+generated-members=
+    pydantic.*,
+    fastapi.*,
+    langchain.*,
+    boto3.*,
+    requests.*
+
+# Ignorar imports condicionais ou específicos
+ignored-modules=
+    uvloop
+
+[IMPORTS]
+# Análise de dependências
+deprecated-modules=optparse,tkinter.tix
+
+[EXCEPTIONS]
+# Exceções que podem ser muito genéricas
+overgeneral-exceptions=
+    builtins.BaseException,
+    builtins.Exception

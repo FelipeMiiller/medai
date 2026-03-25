@@ -1,0 +1,220 @@
+###############################################
+# 🧪 Testes de API - MedIA Backend
+# Arquivo HTTP para testar endpoints ativos
+###############################################
+
+# ===================================
+# 📌 Variáveis Globais
+# ===================================
+@baseUrl = http://localhost:8000
+@openaiKey = {{$dotenv OPENAI_API_KEY}}
+@groqKey = {{$dotenv GROQ_API_KEY}}
+
+###############################################
+# ✅ 1. Health Check
+###############################################
+
+### 1.1 Health Check
+GET {{baseUrl}}/health HTTP/1.1
+
+###############################################
+# 🩺 3. Medical Analyze — POST /medical/analyze
+###############################################
+
+### 3.1 Análise completa — queixa + hipótese + conduta
+POST {{baseUrl}}/medical/analyze HTTP/1.1
+Content-Type: application/json
+
+{
+  "text": "Queixa: Paciente masculino, 58 anos, relata dor torácica em aperto há 2 horas com irradiação para o membro superior esquerdo, sudorese e náuseas.\nHipótese diagnóstica: Síndrome Coronariana Aguda (IAM com supra de ST).\nConduta: AAS 300mg VO, heparina não-fracionada IV, ativação do laboratório de hemodinâmica para cateterismo de urgência."
+}
+
+### 3.2 Apenas queixa — sem hipótese e sem conduta
+POST {{baseUrl}}/medical/analyze HTTP/1.1
+Content-Type: application/json
+
+{
+  "text": "Paciente de 35 anos com febre há 3 dias, tosse seca e dor ao deglutir. Sem outras queixas relevantes."
+}
+
+### 3.3 Texto mínimo inválido — deve retornar 422 (menos de 10 chars)
+POST {{baseUrl}}/medical/analyze HTTP/1.1
+Content-Type: application/json
+
+{
+  "text": "curto"
+}
+
+### 3.4 Sem campo text — deve retornar 422
+POST {{baseUrl}}/medical/analyze HTTP/1.1
+Content-Type: application/json
+
+{}
+
+###############################################
+# 💬 4. Chat — POST /chat/message/
+###############################################
+
+### 4.1 Primeira mensagem — prontuário médico
+POST {{baseUrl}}/chat/message/ HTTP/1.1
+Content-Type: application/json
+
+{
+  "input_inicial": "## Prontuário (preenchido pelo médico)\n\nQueixa Principal:\nDor torácica em aperto há 2h com irradiação para braço esquerdo.\n\nHipótese Diagnóstica:\nIAM com supra de ST.\n\nConduta:\nAAS 300mg VO, heparina não-fracionada IV, cateterismo de urgência.\n\n---\n\n## Análise Clínica (gerada por IA)\n\nResumo Clínico:\nPaciente masculino, 45 anos, com quadro de dor torácica típica de isquemia e indicação de intervenção coronária de urgência.\n\nPossíveis Diagnósticos:\n- IAM com supra de ST (STEMI)\n- Angina instável\n\nCondutas / Tratamentos:\n- AAS 300mg VO (dose de ataque)\n- Heparina não-fracionada IV\n- Cateterismo cardíaco de urgência",
+  "user_message": "Qual foi o diagnóstico e qual conduta foi tomada?",
+  "history": [],
+  "llm_temperature": 0.5,
+  "system_template": "medical_chat_system_instructions",
+  "context_label": "PRONTUÁRIO"
+}
+
+### 4.2 Continuação de conversa
+POST {{baseUrl}}/chat/message/ HTTP/1.1
+Content-Type: application/json
+
+{
+  "input_inicial": "## Prontuário (preenchido pelo médico)\n\nQueixa Principal:\nDor torácica em aperto há 2h com irradiação para braço esquerdo.\n\nHipótese Diagnóstica:\nIAM com supra de ST.\n\nConduta:\nAAS 300mg VO, heparina não-fracionada IV, cateterismo de urgência.\n\n---\n\n## Análise Clínica (gerada por IA)\n\nResumo Clínico:\nPaciente masculino, 45 anos, com quadro de dor torácica típica de isquemia e indicação de intervenção coronária de urgência.\n\nPossíveis Diagnósticos:\n- IAM com supra de ST (STEMI)\n- Angina instável\n\nCondutas / Tratamentos:\n- AAS 300mg VO (dose de ataque)\n- Heparina não-fracionada IV\n- Cateterismo cardíaco de urgência",
+  "user_message": "Qual a dose de AAS utilizada no protocolo de IAM?",
+  "history": [
+    {
+      "role": "user",
+      "content": "Qual foi o diagnóstico e qual conduta foi tomada?"
+    },
+    {
+      "role": "assistant",
+      "content": "O diagnóstico foi IAM com supra de ST. A conduta incluiu AAS 300mg VO, heparina não-fracionada IV e cateterismo de urgência."
+    }
+  ],
+  "llm_temperature": 0.5,
+  "system_template": "medical_chat_system_instructions",
+  "context_label": "PRONTUÁRIO"
+}
+
+### 4.3 Sem input_inicial — deve retornar 400
+POST {{baseUrl}}/chat/message/ HTTP/1.1
+Content-Type: application/json
+
+{
+  "input_inicial": "",
+  "user_message": "Teste sem prontuário",
+  "history": []
+}
+
+###############################################
+# 📈 5. Métricas
+###############################################
+
+### 5.1 Métricas Prometheus
+GET {{baseUrl}}/metrics HTTP/1.1
+
+###############################################
+# 🔑 6. OpenAI Direto — Teste de conectividade
+###############################################
+
+### 6.1 Chat simples — gpt-4o-mini
+POST https://api.openai.com/v1/chat/completions HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{openaiKey}}
+
+{
+  "model": "gpt-4o-mini",
+  "messages": [
+    { "role": "system", "content": "Você é um assistente médico objetivo." },
+    { "role": "user", "content": "Diga apenas: API funcionando." }
+  ],
+  "temperature": 0,
+  "max_tokens": 20
+}
+
+### 6.2 Verifica cota/billing — mesmo modelo, sem system prompt
+POST https://api.openai.com/v1/chat/completions HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{openaiKey}}
+
+{
+  "model": "gpt-4o-mini",
+  "messages": [
+    { "role": "user", "content": "Olá" }
+  ],
+  "temperature": 0,
+  "max_tokens": 5
+}
+
+###############################################
+# 🟣 7. Groq (free tier) — Teste de modelos
+###############################################
+
+### 7.0 Listar modelos disponíveis no Groq
+GET https://api.groq.com/openai/v1/models HTTP/1.1
+Authorization: Bearer {{groqKey}}
+
+### 7.1 llama-3.3-70b-versatile — modelo principal recomendado
+POST https://api.groq.com/openai/v1/chat/completions HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{groqKey}}
+
+{
+  "model": "llama-3.3-70b-versatile",
+  "messages": [
+    { "role": "system", "content": "Você é um assistente médico objetivo." },
+    { "role": "user", "content": "Diga apenas: API Groq funcionando." }
+  ],
+  "temperature": 0,
+  "max_tokens": 20
+}
+
+### 7.2 gemma2-9b-it — modelo leve e rápido
+POST https://api.groq.com/openai/v1/chat/completions HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{groqKey}}
+
+{
+  "model": "gemma2-9b-it",
+  "messages": [
+    { "role": "system", "content": "Você é um assistente médico objetivo." },
+    { "role": "user", "content": "Diga apenas: API Groq funcionando." }
+  ],
+  "temperature": 0,
+  "max_tokens": 20
+}
+
+### 7.3 mixtral-8x7b-32768 — contexto longo
+POST https://api.groq.com/openai/v1/chat/completions HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{groqKey}}
+
+{
+  "model": "mixtral-8x7b-32768",
+  "messages": [
+    { "role": "system", "content": "Você é um assistente médico objetivo." },
+    { "role": "user", "content": "Diga apenas: API Groq funcionando." }
+  ],
+  "temperature": 0,
+  "max_tokens": 20
+}
+
+### 7.4 Simulação de análise médica via Groq — llama-3.3-70b-versatile
+POST https://api.groq.com/openai/v1/chat/completions HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer {{groqKey}}
+
+{
+  "model": "llama-3.3-70b-versatile",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Você é um assistente médico. Retorne JSON com: clinical_summary, diagnoses (lista), treatments (lista)."
+    },
+    {
+      "role": "user",
+      "content": "Paciente 58 anos, dor torácica em aperto há 2h com irradiação para MSE. Hipótese: IAM com supra ST. Conduta: AAS 300mg, heparina IV, cateterismo de urgência."
+    }
+  ],
+  "temperature": 0.1,
+  "max_tokens": 300,
+  "response_format": { "type": "json_object" }
+}
+
+
+
+
